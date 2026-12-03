@@ -1,10 +1,10 @@
 # PhishGuard
 
-A first cybersecurity + machine learning project for Nishesh. Paste a web address to see a URL-only phishing prediction and the text fragments that influenced the model. No GPU, paid API, or pretrained language model is required.
+PhishGuard is a small, explainable phishing-analysis learning project designed to run on a student laptop or Streamlit Community Cloud. It combines a historical URL-text classifier with domain/brand checks, optional user-supplied page content, and an opt-in threat-feed lookup. It makes no claim that a URL is safe.
 
-## Run on your Mac
+## Run locally or on Streamlit Community Cloud
 
-Unzip this project. Open Terminal inside the `PhishGuard` folder, then run these commands in order (Python 3.11 or newer):
+Use Python 3.11 or newer:
 
 ```bash
 python3 -m venv .venv
@@ -13,49 +13,66 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the local address printed by Streamlit, usually http://localhost:8501. A trained model is included, so training again is optional. The model was trained with scikit-learn 1.8.0; keep that version when loading it. Only load joblib files bundled here or produced by your own training code.
+For Streamlit Community Cloud, deploy this repository and select `app.py` as the entry point. The saved model and small brand registry are included; no API key, GPU, paid service, or pretrained language model is required. Streamlit upload size is capped at 1 MB by `.streamlit/config.toml`; page analysis itself accepts at most 200 KB.
 
-## Learn what the AI does
+## What the checks do
 
-1. `train.py` reads `URL` and `Label` from the dataset (`good` = legitimate, `bad` = phishing).
-2. `core.py` gives training and prediction the same URL normalization. The model sees host, path and query text, with the scheme removed.
-3. Training removes invalid URLs, repeated normalized URLs, and URLs with conflicting labels.
-4. The split keeps normalized hostnames apart, treating `www.example.com` and `example.com` as one group. Sibling subdomains can still cross the split; this is not a registrable-domain or chronological holdout.
-5. TF-IDF turns 3–5 character fragments into numeric features. It learns its vocabulary from training data only.
-6. Logistic regression learns which features shift predictions toward phishing or legitimate. The decision threshold is fixed at 0.5 before evaluation.
-7. Evaluation measures phishing precision/recall and false positives on all held-out rows. For a quick first baseline, training uses at most 120,000 rows sampled from the training partition; the test set is not sampled.
+- **URL text model:** the included character TF-IDF + logistic regression model is preserved. Its score is uncalibrated and shown separately from heuristic findings. The app preserves signed character-fragment contributions. A score of 80% or higher is one suspicion signal; any lower score is not a clearance.
+- **Domain analysis:** `url_utils.py` is shared by training and inference. Hostnames are normalized to IDNA ASCII. `tldextract` uses its packaged Public Suffix List snapshot, including private hosting suffixes, without downloading a list at runtime. Training splits by registrable domain to keep sibling subdomains together. Keep `tldextract` updated to refresh its bundled suffix snapshot.
+- **Brand impersonation:** `brand_domains.json` is a small, editable registry of brand names, aliases, and official domains. A domain or its true subdomain is recognized with an exact DNS-boundary comparison; for example, `netflix.com.attacker.test` is not a Netflix domain. The checks look for brand names in unrelated hostnames, one-character domain lookalikes, user-information tricks, and optional user-selected brand claims. A mismatch is evidence for review, not proof. Even an official or popular hostname is not automatically trusted.
+- **Optional page content:** users can paste visible text or upload HTML. The parser does not render HTML or execute JavaScript. It considers brand sign-in claims, password/payment fields, urgency combinations, external form destinations, relative form actions, HTML base URLs, and Run-dialog/paste verification instructions. Content is limited to 200 KB and is explicitly treated as unverified user input—not content fetched from the URL.
+- **Optional threat feed:** the OpenPhish Community Feed is disabled by default. Its official feed page documents a text feed updated every 12 hours: [Phishing Feeds](https://openphish.com/phishing_feeds.html). When enabled and authorized, the app downloads the public feed independently and compares locally against the exact canonical full URL. It never submits the entered URL to OpenPhish. Responses are cached for 12 hours, limited to 5 MB, and fetched with an 8-second timeout. Retrieval time, source, failure, and exact-match/no-match state are shown. A no-match is not a safety signal.
 
-`artifacts/metrics.json` records exact counts, scores, confusion matrix, dataset checksum, seed, and package versions. The downloadable model has been reloaded and checked against the original model's predictions.
+### OpenPhish terms
 
-## Retrain with your data
+The documented Community Feed endpoint used here is:
 
-Download the dataset separately from https://www.kaggle.com/datasets/taruntiwarihp/phishing-site-urls. The dataset is not redistributed in this project. Keep its source attribution and review its license before redistributing data or publishing derived assets.
+`https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt`
+
+Using the feed accepts [OpenPhish's Terms of Use](https://www.openphish.com/terms.html). The terms allow academic, independent, or personal research, but explicitly restrict use for detection, automation, product development, and related functions without prior written consent. Consequently, the app does not fetch the feed unless the user both opts in and confirms they have prior written consent for this use. Read the current terms before each use. The acknowledgement is not legal advice or a substitute for obtaining consent. If you do not have the required permission, leave the feed unchecked.
+
+## Verdicts and limitations
+
+The app reports **High risk**, **Suspicious**, or **Inconclusive**, not a combined phishing probability:
+
+- **High risk:** an exact full-URL feed match; Run-dialog/paste instructions; or a recognized lookalike/brand-in-host combined with a password form.
+- **Suspicious:** a domain impersonation/userinfo/claimed-brand mismatch, selected page-content cues, or baseline score at least 80%.
+- **Inconclusive:** none of those signals. It does not mean safe.
+
+These are documented, hand-written evidence rules, not a statistically validated ensemble. Many legitimate pages can request credentials, use third-party forms, mention brands, or run on hosting platforms; the context and findings are shown so a user can assess them. Phishing pages can evade every check. The app does not resolve DNS, follow redirects, browse websites, execute scripts, or verify pasted/uploaded content. It sends no submitted URL to a reputation service.
+
+## Training and baseline evaluation
+
+The included model was trained using labels `good` (legitimate) and `bad` (phishing). Retraining is optional:
 
 ```bash
 python train.py --data /path/to/archive.zip
 ```
 
-To use every training row rather than the quick-start cap:
+The archive must contain one CSV with `URL` and `Label` columns. The training data is not redistributed here; review its source license and attribution before use. `train.py` and inference call the same URL normalization. Training now splits on registrable domains using the packaged Public Suffix List and writes a new baseline model and metrics into `artifacts/`.
+
+The existing `artifacts/metrics.json` and `RESULTS.md` are **historical URL-only baseline results**, not measurements of the upgraded layered detector. They came from the original dataset and original host-grouped split. The new rules have not been independently evaluated for accuracy, precision, or recall.
+
+## Tests
+
+Run the focused synthetic tests without network access:
 
 ```bash
-python train.py --data /path/to/phishing_site_urls.csv --max-train 0
+python -m unittest discover -s tests -v
 ```
 
-Restart Streamlit after retraining, since the app caches the loaded model.
-
-## Limits and next experiments
-
-This historical dataset does not establish performance against current phishing. The app does not check reputation services, redirects, website HTML, or whether the link is active. Scores are uncalibrated, and legitimate-looking predictions do not verify safety. Overlapping fragments in the explanation are correlated, learned associations.
-
-Next: inspect errors without tuning against this final test set, create a separate validation partition for model selection, group by registrable domain with a Public Suffix List, and evaluate on newer independently collected data. Compare a pretrained model only after checking its model card, license, input format, hardware needs, and training-data overlap. If trying multiple models, reserve a fresh final test set.
+Tests use reserved example/test domains and local HTML fixtures. They cover legitimate brand subdomains, deceptive domain boundaries, typosquatting, IDNs, private hosting suffixes, benign brand mentions, suspicious login forms, deceptive verification instructions, feed failures, and exact full-URL matching.
 
 ## Files
 
-- `app.py`: Streamlit interface.
-- `core.py`: shared URL handling and explanations.
-- `train.py`: reproducible training and evaluation.
-- `requirements.txt`: dependencies.
-- `artifacts/model.joblib`: trained baseline.
-- `artifacts/metrics.json`: measured results and limitations.
-
-The training and prediction path were executed here. The Streamlit interface needs a local run; Streamlit was unavailable in the build environment.
+- `app.py`: Streamlit interface and evidence presentation.
+- `url_utils.py`: shared URL normalization and exact-match canonicalization.
+- `domain_analysis.py`: PSL-backed domain parsing and brand evidence.
+- `content_analysis.py`: bounded, non-executing HTML/text inspection.
+- `threat_feed.py`: opt-in public feed retrieval and local comparison.
+- `verdicts.py`: explicit heuristic verdict thresholds.
+- `brand_domains.json`: editable official-brand registry.
+- `core.py`: original model helpers and character-fragment contributions.
+- `train.py`: training, registrable-domain split, and baseline evaluation.
+- `artifacts/model.joblib`: original URL-text baseline model.
+- `artifacts/metrics.json`: original historical baseline metrics.

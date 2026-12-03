@@ -1,4 +1,6 @@
-# PhishGuard baseline results
+# PhishGuard historical URL-only baseline results
+
+These numbers describe only the original character-TF-IDF + logistic-regression URL model and its original held-out data split. They are **not evaluation results for the upgraded layered detector** (domain analysis, optional page-content checks, threat feed, and heuristic verdict rules). The added layers have not yet been measured on a separate validation or test dataset.
 
 Source: https://www.kaggle.com/datasets/taruntiwarihp/phishing-site-urls
 

@@ -1,0 +1,13 @@
+{
+  "brands": [
+    {"name": "Amazon", "domains": ["amazon.com"], "aliases": ["amazon"]},
+    {"name": "Apple", "domains": ["apple.com"], "aliases": ["apple"]},
+    {"name": "Facebook", "domains": ["facebook.com", "meta.com"], "aliases": ["facebook", "meta"]},
+    {"name": "Google", "domains": ["google.com"], "aliases": ["google"]},
+    {"name": "Instagram", "domains": ["instagram.com"], "aliases": ["instagram"]},
+    {"name": "Microsoft", "domains": ["microsoft.com", "live.com", "office.com"], "aliases": ["microsoft", "office365"]},
+    {"name": "Netflix", "domains": ["netflix.com"], "aliases": ["netflix"]},
+    {"name": "PayPal", "domains": ["paypal.com"], "aliases": ["paypal"]},
+    {"name": "Spotify", "domains": ["spotify.com"], "aliases": ["spotify"]}
+  ]
+}

@@ -1,37 +1,8 @@
-"""URL-only phishing baseline. No URLs are visited or resolved."""
-from urllib.parse import urlsplit, urlunsplit
+"""URL-text baseline helpers retained for training and model explanations."""
 import ipaddress
+from urllib.parse import urlsplit
 
-
-def normalize_url(value):
-    text = str(value).strip()
-    if not text or len(text) > 8192 or any(c.isspace() for c in text):
-        raise ValueError("Enter a URL without spaces, up to 8,192 characters.")
-    if text.startswith('//'):
-        text = 'https:' + text
-    elif '://' not in text:
-        text = 'https://' + text
-    try:
-        parts = urlsplit(text)
-        host = parts.hostname
-        if parts.scheme.lower() not in ('http', 'https') or not host or '.' not in host:
-            raise ValueError('Enter a web address such as example.com/path.')
-        _ = parts.port
-    except ValueError as exc:
-        raise ValueError('Enter a valid HTTP or HTTPS web address.') from exc
-    # Remove the scheme so its absence in this historical dataset is not a shortcut.
-    # Keep path/query case; lowercasing those can change the URL meaning.
-    host = host.lower().rstrip('.')
-    authority = ('[' + host + ']') if ':' in host else host
-    if parts.port is not None:
-        authority += ':' + str(parts.port)
-    if parts.username is not None:
-        auth = parts.username
-        if parts.password is not None:
-            auth += ':' + parts.password
-        authority = auth + '@' + authority
-    path = parts.path or '/'
-    return urlunsplit(('', authority, path, parts.query, parts.fragment))[2:]
+from url_utils import normalize_url
 
 
 def hostname_group(url):

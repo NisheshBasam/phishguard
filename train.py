@@ -17,7 +17,8 @@ from sklearn.metrics import classification_report, confusion_matrix, average_pre
 from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.pipeline import Pipeline
 
-from core import normalize_url, hostname_group
+from core import normalize_url
+from domain_analysis import registrable_domain_group
 
 
 def train(data, output, max_train=120000):
@@ -56,7 +57,7 @@ def train(data, output, max_train=120000):
     df = df.drop_duplicates('url').reset_index(drop=True)
     duplicates = before - len(df)
     df['target'] = (df.Label == 'bad').astype(int)
-    df['group'] = df.url.map(hostname_group)
+    df['group'] = df.url.map(registrable_domain_group)
     splitter = GroupShuffleSplit(n_splits=1, test_size=.2, random_state=42)
     train_idx, test_idx = next(splitter.split(df, df.target, groups=df.group))
     training, testing = df.iloc[train_idx], df.iloc[test_idx]
@@ -93,8 +94,10 @@ def train(data, output, max_train=120000):
         'available_train_rows': available_train, 'train_rows': len(training), 'test_rows': len(testing),
         'train_labels': training.Label.value_counts().to_dict(),
         'test_labels': testing.Label.value_counts().to_dict(),
-        'train_hostnames': int(training.group.nunique()), 'test_hostnames': int(testing.group.nunique()),
-        'hostname_overlap': len(overlap), 'threshold': .5, 'seed': 42,
+        'split_group': 'registrable domain (Public Suffix List, including private suffixes)',
+        'train_registrable_domains': int(training.group.nunique()),
+        'test_registrable_domains': int(testing.group.nunique()),
+        'registrable_domain_overlap': len(overlap), 'threshold': .5, 'seed': 42,
         'classification_report': report, 'confusion_matrix': cm.tolist(),
         'confusion_matrix_order': ['legitimate', 'phishing'],
         'false_positive_rate': float(cm[0, 1] / cm[0].sum()),
@@ -106,7 +109,7 @@ def train(data, output, max_train=120000):
         'training_seconds': round(time.monotonic()-started, 2),
         'limitations': [
             'Historical dataset evaluation; not a measure of current threat detection.',
-            'Hostname-disjoint split only. Sibling subdomains can still share a parent domain across splits.',
+            'Registrable-domain-disjoint split using a packaged Public Suffix List, including private suffixes.',
             'No time-based or external-dataset evaluation, and no website content or threat feeds.',
             'Model scores are uncalibrated; a low score does not establish that a URL is safe.',
             'Dataset labeling and source biases can affect performance.',

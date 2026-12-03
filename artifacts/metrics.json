@@ -1,0 +1,88 @@
+{
+  "source": "https://www.kaggle.com/datasets/taruntiwarihp/phishing-site-urls",
+  "input_sha256": "d2076cdfb371b9da65b7b8b8fcf71d2b1a7544f5002345fde0e5f15c9d6eb61f",
+  "raw_rows": 549346,
+  "raw_labels": {
+    "good": 392924,
+    "bad": 156422
+  },
+  "invalid_urls_removed": 2265,
+  "conflicting_urls_removed": 1,
+  "conflicting_rows_removed": 3,
+  "duplicate_rows_removed": 41657,
+  "clean_rows": 505421,
+  "available_train_rows": 402764,
+  "train_rows": 120000,
+  "test_rows": 102657,
+  "train_labels": {
+    "good": 92985,
+    "bad": 27015
+  },
+  "test_labels": {
+    "good": 80689,
+    "bad": 21968
+  },
+  "train_hostnames": 57419,
+  "test_hostnames": 37398,
+  "hostname_overlap": 0,
+  "threshold": 0.5,
+  "seed": 42,
+  "classification_report": {
+    "legitimate": {
+      "precision": 0.9786134670884321,
+      "recall": 0.9623616602015145,
+      "f1-score": 0.9704195253627264,
+      "support": 80689.0
+    },
+    "phishing": {
+      "precision": 0.869701390080659,
+      "recall": 0.922751274581209,
+      "f1-score": 0.8954412934004771,
+      "support": 21968.0
+    },
+    "accuracy": 0.9538852684181303,
+    "macro avg": {
+      "precision": 0.9241574285845455,
+      "recall": 0.9425564673913618,
+      "f1-score": 0.9329304093816018,
+      "support": 102657.0
+    },
+    "weighted avg": {
+      "precision": 0.9553069170459921,
+      "recall": 0.9538852684181303,
+      "f1-score": 0.9543746204877865,
+      "support": 102657.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      77652,
+      3037
+    ],
+    [
+      1697,
+      20271
+    ]
+  ],
+  "confusion_matrix_order": [
+    "legitimate",
+    "phishing"
+  ],
+  "false_positive_rate": 0.03763833979848554,
+  "roc_auc": 0.9860931761642223,
+  "average_precision": 0.964664398910563,
+  "majority_class_accuracy": 0.7860058252238036,
+  "python": "3.12.16",
+  "scikit_learn": "1.8.0",
+  "numpy": "2.3.5",
+  "pandas": "2.2.3",
+  "joblib": "1.5.3",
+  "training_seconds": 38.81,
+  "limitations": [
+    "Historical dataset evaluation; not a measure of current threat detection.",
+    "Hostname-disjoint split only. Sibling subdomains can still share a parent domain across splits.",
+    "No time-based or external-dataset evaluation, and no website content or threat feeds.",
+    "Model scores are uncalibrated; a low score does not establish that a URL is safe.",
+    "Dataset labeling and source biases can affect performance."
+  ]
+}
